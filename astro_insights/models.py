@@ -152,6 +152,18 @@ class DailyReport:
     ai_key_themes: list
     ai_warning_windows: list
     ai_opportunity_windows: list
-    ai_fourteen_day_preview: str
-    ai_natal_highlights: Optional[str]
-    raw_ai_json: dict
+    ai_business_career: str = ""
+    ai_job_work: str = ""
+    ai_study_learning: str = ""
+    ai_family_home: str = ""
+    ai_love_relationships: str = ""
+    ai_personal_spiritual: str = ""
+    ai_financial: str = ""
+    ai_colors_to_wear: list = field(default_factory=list)
+    ai_what_to_do: list = field(default_factory=list)
+    ai_what_to_avoid: list = field(default_factory=list)
+    ai_positives: list = field(default_factory=list)
+    ai_negatives: list = field(default_factory=list)
+    ai_fourteen_day_preview: str = ""
+    ai_natal_highlights: Optional[str] = None
+    raw_ai_json: dict = field(default_factory=dict)

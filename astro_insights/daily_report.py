@@ -97,6 +97,18 @@ def generate_daily_report(
         ai_key_themes=ai_response.get("key_themes", []),
         ai_warning_windows=ai_response.get("warning_windows", []),
         ai_opportunity_windows=ai_response.get("opportunity_windows", []),
+        ai_business_career=ai_response.get("business_career", ""),
+        ai_job_work=ai_response.get("job_work", ""),
+        ai_study_learning=ai_response.get("study_learning", ""),
+        ai_family_home=ai_response.get("family_home", ""),
+        ai_love_relationships=ai_response.get("love_relationships", ""),
+        ai_personal_spiritual=ai_response.get("personal_spiritual", ""),
+        ai_financial=ai_response.get("financial", ""),
+        ai_colors_to_wear=ai_response.get("colors_to_wear", []),
+        ai_what_to_do=ai_response.get("what_to_do", []),
+        ai_what_to_avoid=ai_response.get("what_to_avoid", []),
+        ai_positives=ai_response.get("positives", []),
+        ai_negatives=ai_response.get("negatives", []),
         ai_fourteen_day_preview=ai_response.get("fourteen_day_preview", ""),
         ai_natal_highlights=ai_response.get("natal_highlights"),
         raw_ai_json=ai_response,
@@ -128,6 +140,7 @@ def _save_report(report: DailyReport, target_dt: datetime, profile_name: str) ->
 def _render_text_report(report: DailyReport) -> str:
     lines = []
     sep = "=" * 62
+    thin = "-" * 62
 
     lines.append(sep)
     title = f"  DAILY ASTROLOGICAL REPORT — {report.target_date}"
@@ -139,65 +152,141 @@ def _render_text_report(report: DailyReport) -> str:
     lines.append("\n" + report.ai_daily_prediction)
 
     if report.ai_key_themes:
-        lines.append("\n--- KEY THEMES ---")
+        lines.append(f"\n{thin}")
+        lines.append("  KEY THEMES")
+        lines.append(thin)
         for t in report.ai_key_themes:
             lines.append(f"  • {t}")
 
+    if report.ai_colors_to_wear:
+        lines.append(f"\n{thin}")
+        lines.append("  COLORS TO WEAR TODAY")
+        lines.append(thin)
+        for c in report.ai_colors_to_wear:
+            lines.append(f"  • {c}")
+
+    if report.ai_what_to_do:
+        lines.append(f"\n{thin}")
+        lines.append("  WHAT TO DO TODAY")
+        lines.append(thin)
+        for d in report.ai_what_to_do:
+            lines.append(f"  + {d}")
+
+    if report.ai_what_to_avoid:
+        lines.append(f"\n{thin}")
+        lines.append("  WHAT TO AVOID TODAY")
+        lines.append(thin)
+        for a in report.ai_what_to_avoid:
+            lines.append(f"  - {a}")
+
+    if report.ai_positives:
+        lines.append(f"\n{thin}")
+        lines.append("  POSITIVES")
+        lines.append(thin)
+        for p in report.ai_positives:
+            lines.append(f"  + {p}")
+
+    if report.ai_negatives:
+        lines.append(f"\n{thin}")
+        lines.append("  CAUTIONS")
+        lines.append(thin)
+        for n in report.ai_negatives:
+            lines.append(f"  ! {n}")
+
     if report.ai_warning_windows:
-        lines.append("\n--- CAUTION WINDOWS ---")
+        lines.append(f"\n{thin}")
+        lines.append("  CAUTION WINDOWS")
+        lines.append(thin)
         for w in report.ai_warning_windows:
-            lines.append(f"  ⚠  {w}")
+            lines.append(f"  ! {w}")
 
     if report.ai_opportunity_windows:
-        lines.append("\n--- OPPORTUNITY WINDOWS ---")
+        lines.append(f"\n{thin}")
+        lines.append("  OPPORTUNITY WINDOWS")
+        lines.append(thin)
         for o in report.ai_opportunity_windows:
-            lines.append(f"  ✓  {o}")
+            lines.append(f"  * {o}")
 
-    lines.append("\n--- PLANETARY POSITIONS ---")
+    # Life area guidance sections
+    _life_areas = [
+        ("BUSINESS & CAREER", report.ai_business_career),
+        ("JOB & WORK", report.ai_job_work),
+        ("STUDY & LEARNING", report.ai_study_learning),
+        ("FAMILY & HOME", report.ai_family_home),
+        ("LOVE & RELATIONSHIPS", report.ai_love_relationships),
+        ("PERSONAL & SPIRITUAL", report.ai_personal_spiritual),
+        ("FINANCIAL", report.ai_financial),
+    ]
+    for heading, content in _life_areas:
+        if content:
+            lines.append(f"\n{thin}")
+            lines.append(f"  {heading}")
+            lines.append(thin)
+            lines.append(f"  {content}")
+
+    # Astronomical data sections
+    lines.append(f"\n{sep}")
+    lines.append("  ASTRONOMICAL DATA")
+    lines.append(sep)
+
+    lines.append("\n  PLANETARY POSITIONS")
     for p in report.snapshot.planets:
         retro = " [R]" if p.is_retrograde else ""
         house = f" H{p.house}" if p.house else ""
-        lines.append(f"  {p.planet_name:10s}  {p.sign_degree:5.1f}° {p.sign}{house}{retro}")
+        lines.append(f"    {p.planet_name:10s}  {p.sign_degree:5.1f}° {p.sign}{house}{retro}")
 
     if report.snapshot.aspects:
-        lines.append("\n--- ACTIVE ASPECTS ---")
-        for a in report.snapshot.aspects[:8]:
-            arrow = "→" if a.applying else "←"
+        lines.append("\n  ACTIVE ASPECTS")
+        for a in report.snapshot.aspects[:10]:
+            arrow = "->" if a.applying else "<-"
             lines.append(
-                f"  {a.planet1_name:10s} {a.aspect_type:12s} {a.planet2_name:10s}"
+                f"    {a.planet1_name:10s} {a.aspect_type:12s} {a.planet2_name:10s}"
                 f" {arrow} orb {a.actual_orb:.1f}°  [{a.strength}]"
             )
 
     mp = report.snapshot.moon_phase
-    lines.append(f"\n--- MOON: {mp.phase_name} ({mp.illumination_pct:.0f}%) ---")
+    lines.append(f"\n  MOON: {mp.phase_name} ({mp.illumination_pct:.0f}%)")
     if mp.is_void_of_course:
-        lines.append(f"  VOID OF COURSE — ends {mp.voc_ends_utc}")
+        lines.append(f"    VOID OF COURSE — ends {mp.voc_ends_utc}")
     elif mp.voc_starts_utc:
-        lines.append(f"  Next void-of-course: {mp.voc_starts_utc} to {mp.voc_ends_utc}")
-    lines.append(f"  Next: {mp.next_phase_name} in {mp.days_to_next_phase:.1f} days")
+        lines.append(f"    Next void-of-course: {mp.voc_starts_utc} to {mp.voc_ends_utc}")
+    lines.append(f"    Next: {mp.next_phase_name} in {mp.days_to_next_phase:.1f} days")
 
     if report.snapshot.retrograde_planets:
-        lines.append(f"\n  Retrograde: {', '.join(report.snapshot.retrograde_planets)}")
+        lines.append(f"\n    Retrograde: {', '.join(report.snapshot.retrograde_planets)}")
 
     if report.snapshot.ingresses_today:
-        lines.append("\n--- TODAY'S INGRESSES ---")
+        lines.append("\n  TODAY'S INGRESSES")
         for ing in report.snapshot.ingresses_today:
-            lines.append(f"  {ing}")
+            lines.append(f"    {ing}")
+
+    if report.natal_transits:
+        lines.append("\n  NATAL TRANSITS (tightest)")
+        for ta in report.natal_transits[:10]:
+            app = "APPLYING" if ta.applying else "sep."
+            lines.append(
+                f"    {ta.planet1_name:14s} {ta.aspect_type:13s} {ta.planet2_name:14s}"
+                f"  orb {ta.actual_orb:.2f}°  {app}"
+            )
 
     if report.ai_natal_highlights:
-        lines.append("\n--- NATAL HIGHLIGHTS ---")
+        lines.append(f"\n{thin}")
+        lines.append("  NATAL HIGHLIGHTS")
+        lines.append(thin)
         lines.append(f"  {report.ai_natal_highlights}")
 
     if report.ai_fourteen_day_preview:
-        lines.append("\n--- 14-DAY OUTLOOK ---")
+        lines.append(f"\n{thin}")
+        lines.append("  14-DAY OUTLOOK")
+        lines.append(thin)
         lines.append(f"  {report.ai_fourteen_day_preview}")
 
     ecl = report.snapshot.next_solar_eclipse
     if ecl and ecl.days_away <= 90:
-        lines.append(f"\n  Next solar eclipse: {ecl.eclipse_type} on {ecl.utc_datetime[:10]} ({ecl.days_away} days)")
+        lines.append(f"\n    Next solar eclipse: {ecl.eclipse_type} on {ecl.utc_datetime[:10]} ({ecl.days_away} days)")
     ecl = report.snapshot.next_lunar_eclipse
     if ecl and ecl.days_away <= 90:
-        lines.append(f"  Next lunar eclipse: {ecl.eclipse_type} on {ecl.utc_datetime[:10]} ({ecl.days_away} days)")
+        lines.append(f"    Next lunar eclipse: {ecl.eclipse_type} on {ecl.utc_datetime[:10]} ({ecl.days_away} days)")
 
     lines.append(f"\n{sep}")
     lines.append(f"  Generated: {report.generated_at}")

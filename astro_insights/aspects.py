@@ -96,10 +96,13 @@ def aspects_to_natal(transiting: list, natal: list) -> list:
                 orb = _orb_limit(tp.planet_id, np_.planet_id, asp_name)
                 actual_orb = abs(diff - ideal_angle)
                 if actual_orb <= orb:
-                    # Applying: transiting planet moving toward natal point
+                    # Applying: transiting planet moving toward natal point.
+                    # rate = d(arc)/dt = natal_speed - transit_speed = 0 - tp.speed
+                    # Applying when residual * rate < 0  →  residual * (-tp.speed) < 0
+                    #  →  (residual * tp.longitude_speed) > 0
                     arc = signed_arc(tp.longitude, np_.longitude)
                     residual = arc - ideal_angle
-                    applying = (residual * tp.longitude_speed) < 0
+                    applying = (residual * tp.longitude_speed) > 0
                     strength = (
                         "Exact" if actual_orb < 1 else
                         "Close" if actual_orb < 3 else

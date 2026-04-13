@@ -65,11 +65,22 @@ def get_planet_position(
 
 
 def _find_house(longitude: float, cusps: list) -> int:
-    """Return house number 1-12 for an ecliptic longitude given 12 cusp degrees."""
-    for i in range(11, -1, -1):
-        if longitude >= cusps[i]:
-            return i + 1
-    return 12
+    """
+    Return house number 1-12 for an ecliptic longitude.
+    Correctly handles the zodiac wrap-around (e.g. H8 spanning 352°→22°).
+    cusps[0]=H1 cusp, cusps[11]=H12 cusp (0-indexed, from pyswisseph).
+    """
+    lon = longitude % 360
+    for i in range(12):
+        start = cusps[i]
+        end   = cusps[(i + 1) % 12]
+        if end > start:          # normal segment, no 0° crossing
+            if start <= lon < end:
+                return i + 1
+        else:                    # segment wraps across 0° (e.g. 352° → 22°)
+            if lon >= start or lon < end:
+                return i + 1
+    return 1  # fallback
 
 
 def get_houses(
