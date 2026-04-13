@@ -1,2 +1,8 @@
 .DS_Store
 *.class
+__pycache__/
+*.pyc
+*.pyo
+data/ephe/
+data/profiles/
+output/
